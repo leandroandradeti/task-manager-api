@@ -370,16 +370,6 @@ docker run -d -p 80:8000 seu-usuario/task-manager-api
 
 ---
 
-## 👥 Apresentação para o Professor
-
-### Parte 1: O Problema
-> "Sistemas complexos precisam de deploy confiável e rápido"
-
-### Parte 2: A Solução DevOps
-> "Automatizamos todo o fluxo: do código ao deploy"
-
-### Parte 3: Demonstração
-
 **Fluxo completo:**
 ```
 1. Developer faz commit
@@ -409,32 +399,16 @@ docker run -d -p 80:8000 seu-usuario/task-manager-api
 
 Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
 
----
-
 ## 👨‍💻 Autor
 
 **Seu Nome**
-- GitHub: [@seu-usuario](https://github.com/seu-usuario)
-- Email: seu.email@example.com
-
----
-
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Sinta-se à vontade para:
-
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
-
----
+- GitHub: [@drk7z](https://github.com/drk7z)
+- Email: proddrk@outlook.com
 
 <div align="center">
 
 **⭐ Se este projeto te ajudou, deixe uma estrela!**
 
-Feito com ❤️ para demonstração de DevOps
+Feito para demonstração de DevOps
 
 </div>
