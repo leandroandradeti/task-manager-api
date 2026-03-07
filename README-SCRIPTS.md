@@ -52,8 +52,11 @@ start.bat
 Servidor rodando em:
 http://localhost:8000
 
-Documentação Swagger:
+Interface Web:
 http://localhost:8000/
+
+API Docs (Swagger):
+http://localhost:8000/api
 
 Pressione Ctrl+C para parar
 ```

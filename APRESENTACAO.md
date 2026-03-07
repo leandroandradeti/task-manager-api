@@ -48,14 +48,20 @@ task-manager-api/
 # Terminal 1: Iniciar API
 uvicorn app.main:app --reload
 
-# Terminal 2: Testar endpoint
-curl http://localhost:8000/tasks
-
-# Mostrar Swagger UI
+# Abrir Interface Web Moderna
 http://localhost:8000/
+
+# Mostrar Swagger UI (Documentação)
+http://localhost:8000/api
 ```
 
-**Criar uma tarefa ao vivo:**
+**Demonstrar interface visual:**
+- Interface web com design moderno (fundo escuro)
+- Estatísticas em tempo real (Total/Pendentes/Concluídas)
+- Adicionar/completar/deletar tarefas visualmente
+- Filtros interativos
+
+**Criar uma tarefa ao vivo pela interface ou API:**
 ```json
 POST /tasks
 {

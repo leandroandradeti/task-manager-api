@@ -19,6 +19,7 @@ Código → Versionamento → CI → Testes → Build → Deploy
 
 Desenvolvido para atividade acadêmica de DevOps, apresenta:
 - ✅ API RESTful funcional
+- ✅ Interface web moderna com design profissional
 - ✅ Testes automatizados
 - ✅ Pipeline CI/CD
 - ✅ Containerização Docker
@@ -124,11 +125,12 @@ uvicorn app.main:app --reload
 # http://localhost:8000
 ```
 
-### 3️⃣ Acessar Documentação
+### 3️⃣ Acessar Interface Web
 
 Após iniciar a API, acesse:
-- **Swagger UI**: http://localhost:8000/
-- **ReDoc**: http://localhost:8000/docs
+- **Interface Task Manager**: http://localhost:8000/ (Interface web moderna com fundo escuro)
+- **API Docs (Swagger)**: http://localhost:8000/api
+- **API Docs (ReDoc)**: http://localhost:8000/api/docs
 
 ### 4️⃣ Executar Testes
 

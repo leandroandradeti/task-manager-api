@@ -13,7 +13,8 @@ start.bat
 ```
 
 ### 3. Testar
-Abra: http://localhost:8000/
+- **Interface Web**: http://localhost:8000/ (Design moderno com fundo escuro)
+- **API Docs**: http://localhost:8000/api
 
 ---
 
@@ -34,7 +35,8 @@ uvicorn app.main:app --reload
 ```
 
 ### 3. Testar
-Abra: http://localhost:8000/
+- **Interface Web**: http://localhost:8000/ (Task Manager com design escuro)
+- **API Docs**: http://localhost:8000/api
 
 ---
 

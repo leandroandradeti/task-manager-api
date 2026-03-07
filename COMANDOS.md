@@ -25,9 +25,9 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 ### Acessar
-- API: http://localhost:8000/
-- Swagger UI: http://localhost:8000/
-- ReDoc: http://localhost:8000/docs
+- Interface Web: http://localhost:8000/ (Task Manager com design moderno)
+- API Docs (Swagger): http://localhost:8000/api
+- API Docs (ReDoc): http://localhost:8000/api/docs
 - Health: http://localhost:8000/health
 
 ---
