@@ -79,6 +79,16 @@ task-manager-api/
 
 ### 1️⃣ Instalação Local
 
+#### Windows (Método Rápido)
+```bash
+# Setup inicial (só precisa fazer uma vez)
+setup.bat
+
+# Iniciar servidor
+start.bat
+```
+
+#### Instalação Manual
 ```bash
 # Clone o repositório
 git clone https://github.com/seu-usuario/task-manager-api.git
@@ -99,6 +109,13 @@ pip install -r requirements.txt
 
 ### 2️⃣ Executar a API
 
+#### Windows
+```bash
+# Método rápido (instala dependências automaticamente)
+start.bat
+```
+
+#### Manual
 ```bash
 # Inicie o servidor
 uvicorn app.main:app --reload
@@ -115,6 +132,13 @@ Após iniciar a API, acesse:
 
 ### 4️⃣ Executar Testes
 
+#### Windows
+```bash
+# Método rápido
+test.bat
+```
+
+#### Manual
 ```bash
 # Rodar todos os testes
 pytest tests/ -v
@@ -149,6 +173,19 @@ docker rm task-api
 ```bash
 # Iniciar serviços
 docker-compose up -d
+
+### Scripts Auxiliares (Windows)
+
+O projeto inclui arquivos .bat para facilitar o uso:
+
+| Script | Descrição |
+|--------|-----------|
+| `setup.bat` | Setup inicial do projeto |
+| `start.bat` | Inicia o servidor (instala dependências automaticamente) |
+| `test.bat` | Executa os testes |
+| `docker-build.bat` | Build e execução do Docker |
+| `docker-stop.bat` | Para e remove o container |
+| `clean.bat` | Limpa cache e arquivos temporários |
 
 # Ver logs
 docker-compose logs -f

@@ -1,6 +1,23 @@
 # 🚀 GUIA RÁPIDO DE INÍCIO
 
-## ⚡ Start em 3 Passos
+## ⚡ Start SUPER RÁPIDO (Windows)
+
+### 1. Setup Inicial (só primeira vez)
+```bash
+setup.bat
+```
+
+### 2. Iniciar Servidor
+```bash
+start.bat
+```
+
+### 3. Testar
+Abra: http://localhost:8000/
+
+---
+
+## ⚡ Start em 3 Passos (Manual)
 
 ### 1. Instalar Dependências
 ```powershell
@@ -24,6 +41,13 @@ Abra: http://localhost:8000/
 ## ✅ Verificar se está tudo OK
 
 ### Rodar testes
+
+#### Windows (Rápido)
+```bash
+test.bat
+```
+
+#### Manual
 ```powershell
 pytest tests/ -v
 ```
@@ -46,6 +70,17 @@ uvicorn app.main:app --reload
 Invoke-WebRequest -Uri "http://localhost:8000/tasks" `
   -Method POST `
   -ContentType "application/json" `
+
+#### Windows (Rápido)
+```bash
+# Build e Run
+docker-build.bat
+
+# Parar
+docker-stop.bat
+```
+
+#### Manual
   -Body '{"title":"Demonstrar DevOps","done":false}'
 
 # Listar tarefas
@@ -180,7 +215,20 @@ Get-ChildItem -Recurse -Filter __pycache__ | Remove-Item -Recurse -Force
 # Reinstalar
 pip install -r requirements.txt --force-reinstall
 ```
+🎯 Scripts Disponíveis (Windows)
 
+| Script | O que faz |
+|--------|-----------|
+| `setup.bat` | Setup inicial completo do projeto |
+| `start.bat` | Instala dependências e inicia servidor |
+| `test.bat` | Executa todos os testes |
+| `docker-build.bat` | Build e execução com Docker |
+| `docker-stop.bat` | Para e remove container Docker |
+| `clean.bat` | Limpa cache e arquivos temporários |
+
+---
+
+## 
 ### Docker não funciona?
 ```powershell
 # Verificar se Docker está rodando
