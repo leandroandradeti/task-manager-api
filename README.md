@@ -2,7 +2,7 @@
 
 > **Projeto de demonstração DevOps** - CRUD simples de tarefas com pipeline CI/CD completo
 
-[![CI/CD Pipeline](https://github.com/seu-usuario/task-manager-api/actions/workflows/ci.yml/badge.svg)](https://github.com/seu-usuario/task-manager-api/actions)
+[![CI/CD Pipeline](https://github.com/drk7z/task-manager-api/actions/workflows/ci.yml/badge.svg)](https://github.com/seu-usuario/task-manager-api/actions)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109.0-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
