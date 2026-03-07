@@ -1,15 +1,30 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from typing import List
+from contextlib import asynccontextmanager
 from app.database import init_db, get_db_connection
 from app.models import TaskCreate, TaskUpdate, TaskResponse
+import os
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Gerencia o ciclo de vida da aplicação"""
+    # Startup: Inicializa o banco de dados
+    init_db()
+    yield
+    # Shutdown: Limpeza (se necessário)
+
 
 app = FastAPI(
     title="Task Manager API",
     description="API simples para gerenciamento de tarefas - Demonstração DevOps",
     version="1.0.0",
-    docs_url="/",
-    redoc_url="/docs"
+    docs_url="/api",
+    redoc_url="/api/docs",
+    lifespan=lifespan
 )
 
 # Configuração CORS
@@ -21,11 +36,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Servir arquivos estáticos (frontend)
+static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
+if os.path.exists(static_dir):
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
-@app.on_event("startup")
-def startup_event():
-    """Inicializa o banco de dados ao iniciar a aplicação"""
-    init_db()
+
+@app.get("/", include_in_schema=False)
+def read_root():
+    """Serve a interface web do Task Manager"""
+    static_file = os.path.join(static_dir, "index.html")
+    if os.path.exists(static_file):
+        return FileResponse(static_file)
+    return {"message": "Task Manager API", "docs": "/api"}
 
 
 @app.get("/health", tags=["Health"])

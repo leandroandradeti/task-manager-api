@@ -262,9 +262,13 @@ DELETE /tasks/{task_id}
 
 ## 🔄 Pipeline CI/CD
 
-O projeto possui um pipeline automatizado no **GitHub Actions** que executa a cada push:
+O projeto possui pipelines automatizados com **GitHub Actions** e opcionalmente **Jenkins**:
 
-### Stages do Pipeline:
+### GitHub Actions (Configurado)
+
+Pipeline executa automaticamente a cada push:
+
+**Stages do Pipeline:**
 
 1. **Test & Quality Check**
    - ✅ Checkout do código
@@ -281,7 +285,21 @@ O projeto possui um pipeline automatizado no **GitHub Actions** que executa a ca
 
 3. **Deploy (Simulação)**
    - ✅ Preparação para deploy
-   - ✅ Validação final
+   - ✅ Validação final[.github/workflows/ci.yml](.github/workflows/ci.yml)
+
+### Jenkins (Opcional)
+
+O projeto também inclui um [Jenkinsfile](Jenkinsfile) para uso com Jenkins.
+
+**Setup Jenkins:** Ver [JENKINS-SETUP.md](JENKINS-SETUP.md)
+
+**Diferenças:**
+| Aspecto | GitHub Actions | Jenkins |
+|---------|----------------|---------|
+| **Setup** | Imediato | Requer servidor |
+| **Custo** | Grátis (limites) | Infraestrutura própria |
+| **Controle** | Limitado | Total |
+| **Ideal para** | Projetos modernos | Empresas com infra |
 
 ### Visualizar Pipeline
 

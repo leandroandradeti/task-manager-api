@@ -1,26 +1,37 @@
 import pytest
-from fastapi.testclient import TestClient
-from app.main import app
 import os
 import sqlite3
 
-# Usar banco de dados de teste
+# IMPORTANTE: Configurar variável de ambiente ANTES de importar a aplicação
 os.environ["DATABASE_NAME"] = "test_tasks.db"
+
+from fastapi.testclient import TestClient
+from app.main import app
+from app.database import init_db
+
+
+@pytest.fixture(autouse=True)
+def reset_database():
+    """Fixture para resetar o banco de dados antes de cada teste"""
+    # Remove banco de teste se existir
+    if os.path.exists("test_tasks.db"):
+        os.remove("test_tasks.db")
+    
+    # Inicializa banco limpo
+    init_db()
+    
+    yield
+    
+    # Limpa após o teste
+    if os.path.exists("test_tasks.db"):
+        os.remove("test_tasks.db")
 
 
 @pytest.fixture
 def client():
     """Fixture para criar um cliente de teste"""
-    # Limpa o banco de teste antes de cada teste
-    if os.path.exists("test_tasks.db"):
-        os.remove("test_tasks.db")
-    
     with TestClient(app) as test_client:
         yield test_client
-    
-    # Limpa após o teste
-    if os.path.exists("test_tasks.db"):
-        os.remove("test_tasks.db")
 
 
 def test_health_check(client):
