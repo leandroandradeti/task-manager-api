@@ -170,11 +170,27 @@ docker stop task-api
 docker rm task-api
 ```
 
+### Variáveis de Ambiente
+
+| Variável | Padrão | Descrição |
+|----------|--------|-----------|
+| `DATABASE_NAME` | `tasks.db` | Caminho do arquivo SQLite. No Docker, use `/app/data/tasks.db` e monte um volume para persistência. |
+| `PYTHONUNBUFFERED` | `1` | Garante que os logs do Python apareçam em tempo real no Docker. |
+
+**Porta:** A API escuta na porta **8000**. Ao executar com `docker run`, use `-p 8000:8000` para mapear a porta do container para o host. Para usar uma porta diferente no host, ex.: `-p 9000:8000`.
+
 ### Executar com Docker Compose
 
 ```bash
 # Iniciar serviços
 docker-compose up -d
+
+# Ver logs
+docker-compose logs -f
+
+# Parar serviços
+docker-compose down
+```
 
 ### Scripts Auxiliares (Windows)
 
@@ -188,13 +204,6 @@ O projeto inclui arquivos .bat para facilitar o uso:
 | `docker-build.bat` | Build e execução do Docker |
 | `docker-stop.bat` | Para e remove o container |
 | `clean.bat` | Limpa cache e arquivos temporários |
-
-# Ver logs
-docker-compose logs -f
-
-# Parar serviços
-docker-compose down
-```
 
 ---
 

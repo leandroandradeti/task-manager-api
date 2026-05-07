@@ -1,19 +1,14 @@
 # Build stage
-FROM python:3.11-slim as builder
+FROM python:3.11 as builder
 
 WORKDIR /app
-
-# Instala dependências de build
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
 
 # Copia e instala dependências
 COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # Runtime stage
-FROM python:3.11-slim
+FROM python:3.11
 
 WORKDIR /app
 
@@ -23,6 +18,9 @@ COPY --from=builder /root/.local /root/.local
 # Copia o código da aplicação
 COPY app/ ./app/
 
+# Copia arquivos estáticos (frontend)
+COPY static/ ./static/
+
 # Cria diretório para o banco de dados
 RUN mkdir -p /app/data
 
@@ -30,10 +28,13 @@ RUN mkdir -p /app/data
 ENV PATH=/root/.local/bin:$PATH
 
 # Variáveis de ambiente
+# PYTHONUNBUFFERED=1 garante que os logs apareçam em tempo real
 ENV PYTHONUNBUFFERED=1
+# DATABASE_NAME define o caminho do arquivo SQLite
+# Padrão: /app/data/tasks.db (persistido via volume)
 ENV DATABASE_NAME=/app/data/tasks.db
 
-# Expõe a porta
+# Expõe a porta da aplicação
 EXPOSE 8000
 
 # Health check
