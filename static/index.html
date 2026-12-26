@@ -54,6 +54,14 @@
             margin-bottom: 20px;
         }
 
+        #apiToken {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
         #taskInput {
             flex: 1;
             padding: 15px;
@@ -279,6 +287,11 @@
         </div>
 
         <div class="card">
+            <div class="input-group">
+                <input type="password" id="apiToken" placeholder="Token de acesso da API" autocomplete="off">
+                <button class="btn btn-primary" onclick="saveApiToken()">🔐 Conectar</button>
+            </div>
+
             <div class="stats">
                 <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                     <h3 id="totalTasks">0</h3>
@@ -330,9 +343,23 @@
     </div>
 
     <script>
-        const API_URL = 'http://localhost:8000';
+        const API_URL = window.location.origin;
         let currentFilter = 'all';
         let allTasks = [];
+        let apiToken = '';
+
+        async function apiFetch(path, options = {}) {
+            const headers = new Headers(options.headers || {});
+            if (apiToken) {
+                headers.set('Authorization', `Bearer ${apiToken}`);
+            }
+            return fetch(`${API_URL}${path}`, { ...options, headers });
+        }
+
+        function saveApiToken() {
+            apiToken = document.getElementById('apiToken').value.trim();
+            loadTasks();
+        }
 
         // Carregar tarefas ao iniciar
         window.onload = () => {
@@ -342,18 +369,27 @@
         // Carregar todas as tarefas da API
         async function loadTasks() {
             try {
-                const response = await fetch(`${API_URL}/tasks`);
+                const response = await apiFetch('/tasks');
+                if (!response.ok) {
+                    throw new Error(response.status === 401
+                        ? 'Token ausente ou inválido. Informe um token válido.'
+                        : 'Autenticação da API não configurada.');
+                }
                 allTasks = await response.json();
                 renderTasks();
                 updateStats();
             } catch (error) {
                 console.error('Erro ao carregar tarefas:', error);
-                document.getElementById('tasksList').innerHTML = `
-                    <div class="empty-state">
-                        <p>❌ Erro ao conectar com a API</p>
-                        <p style="font-size: 12px; margin-top: 10px;">Certifique-se de que o servidor está rodando em ${API_URL}</p>
-                    </div>
-                `;
+                const errorState = document.createElement('div');
+                errorState.className = 'empty-state';
+                const message = document.createElement('p');
+                message.textContent = `❌ ${error.message || 'Erro ao conectar com a API'}`;
+                const details = document.createElement('p');
+                details.style.fontSize = '12px';
+                details.style.marginTop = '10px';
+                details.textContent = `Certifique-se de que o servidor está rodando em ${API_URL}`;
+                errorState.append(message, details);
+                document.getElementById('tasksList').replaceChildren(errorState);
             }
         }
 
@@ -368,7 +404,7 @@
             }
 
             try {
-                const response = await fetch(`${API_URL}/tasks`, {
+                const response = await apiFetch('/tasks', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -392,7 +428,7 @@
         // Alternar status da tarefa
         async function toggleTask(id, currentStatus) {
             try {
-                const response = await fetch(`${API_URL}/tasks/${id}`, {
+                const response = await apiFetch(`/tasks/${id}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -417,7 +453,7 @@
             }
 
             try {
-                const response = await fetch(`${API_URL}/tasks/${id}`, {
+                const response = await apiFetch(`/tasks/${id}`, {
                     method: 'DELETE'
                 });
 
@@ -465,7 +501,7 @@
                 return;
             }
 
-            tasksList.innerHTML = filteredTasks.map(task => {
+            const taskElements = filteredTasks.map(task => {
                 const date = new Date(task.created_at).toLocaleString('pt-BR', {
                     day: '2-digit',
                     month: '2-digit',
@@ -473,22 +509,32 @@
                     minute: '2-digit'
                 });
 
-                return `
-                    <div class="task-item ${task.done ? 'completed' : ''}">
-                        <input 
-                            type="checkbox" 
-                            class="task-checkbox" 
-                            ${task.done ? 'checked' : ''}
-                            onchange="toggleTask(${task.id}, ${task.done})"
-                        >
-                        <span class="task-text">${task.title}</span>
-                        <span class="task-date">${date}</span>
-                        <button class="task-delete" onclick="deleteTask(${task.id})">
-                            🗑️
-                        </button>
-                    </div>
-                `;
-            }).join('');
+                const taskElement = document.createElement('div');
+                taskElement.className = `task-item ${task.done ? 'completed' : ''}`;
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'task-checkbox';
+                checkbox.checked = task.done;
+                checkbox.addEventListener('change', () => toggleTask(task.id, task.done));
+
+                const title = document.createElement('span');
+                title.className = 'task-text';
+                title.textContent = task.title;
+
+                const taskDate = document.createElement('span');
+                taskDate.className = 'task-date';
+                taskDate.textContent = date;
+
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'task-delete';
+                deleteButton.textContent = '🗑️';
+                deleteButton.addEventListener('click', () => deleteTask(task.id));
+
+                taskElement.append(checkbox, title, taskDate, deleteButton);
+                return taskElement;
+            });
+            tasksList.replaceChildren(...taskElements);
         }
 
         // Atualizar estatísticas

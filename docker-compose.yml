@@ -9,6 +9,7 @@ services:
       - ./data:/app/data
     environment:
       - DATABASE_NAME=/app/data/tasks.db
+      - TASK_API_TOKEN=${TASK_API_TOKEN:?Set TASK_API_TOKEN before starting the service}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

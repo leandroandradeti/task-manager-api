@@ -4,6 +4,7 @@ import sqlite3
 
 # IMPORTANTE: Configurar variável de ambiente ANTES de importar a aplicação
 os.environ["DATABASE_NAME"] = "test_tasks.db"
+os.environ["TASK_API_TOKEN"] = "test-token"
 
 from fastapi.testclient import TestClient
 from app.main import app
@@ -30,7 +31,7 @@ def reset_database():
 @pytest.fixture
 def client():
     """Fixture para criar um cliente de teste"""
-    with TestClient(app) as test_client:
+    with TestClient(app, headers={"Authorization": "Bearer test-token"}) as test_client:
         yield test_client
 
 
@@ -39,6 +40,30 @@ def test_health_check(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("get", "/tasks"),
+        ("get", "/tasks/1"),
+        ("post", "/tasks"),
+        ("put", "/tasks/1"),
+        ("delete", "/tasks/1"),
+    ],
+)
+@pytest.mark.parametrize("authorization", ["", "Bearer invalid"])
+def test_task_routes_require_a_valid_token(client, method, path, authorization):
+    response = getattr(client, method)(
+        path,
+        headers={"Authorization": authorization},
+    )
+    assert response.status_code == 401
+
+
+def test_task_routes_fail_closed_without_a_configured_token(client, monkeypatch):
+    monkeypatch.setattr("app.main.TASK_API_TOKEN", None)
+    assert client.get("/tasks").status_code == 503
 
 
 def test_create_task(client):

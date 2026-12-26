@@ -1,5 +1,6 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from typing import List
@@ -7,6 +8,32 @@ from contextlib import asynccontextmanager
 from app.database import init_db, get_db_connection
 from app.models import TaskCreate, TaskUpdate, TaskResponse
 import os
+import secrets
+
+
+TASK_API_TOKEN = os.getenv("TASK_API_TOKEN")
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_api_token(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+):
+    """Requer um token Bearer configurado para acessar as tarefas."""
+    if not TASK_API_TOKEN:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Autenticação não configurada. Defina TASK_API_TOKEN.",
+        )
+
+    if credentials is None or not secrets.compare_digest(
+        credentials.credentials.encode("utf-8"),
+        TASK_API_TOKEN.encode("utf-8"),
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token ausente ou inválido",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 
 @asynccontextmanager
@@ -57,7 +84,12 @@ def health_check():
     return {"status": "healthy", "service": "task-manager-api"}
 
 
-@app.get("/tasks", response_model=List[TaskResponse], tags=["Tasks"])
+@app.get(
+    "/tasks",
+    response_model=List[TaskResponse],
+    tags=["Tasks"],
+    dependencies=[Depends(require_api_token)],
+)
 def list_tasks():
     """Lista todas as tarefas"""
     with get_db_connection() as conn:
@@ -66,7 +98,12 @@ def list_tasks():
         return [dict(task) for task in tasks]
 
 
-@app.get("/tasks/{task_id}", response_model=TaskResponse, tags=["Tasks"])
+@app.get(
+    "/tasks/{task_id}",
+    response_model=TaskResponse,
+    tags=["Tasks"],
+    dependencies=[Depends(require_api_token)],
+)
 def get_task(task_id: int):
     """Busca uma tarefa específica pelo ID"""
     with get_db_connection() as conn:
@@ -82,7 +119,13 @@ def get_task(task_id: int):
         return dict(task)
 
 
-@app.post("/tasks", response_model=TaskResponse, status_code=status.HTTP_201_CREATED, tags=["Tasks"])
+@app.post(
+    "/tasks",
+    response_model=TaskResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Tasks"],
+    dependencies=[Depends(require_api_token)],
+)
 def create_task(task: TaskCreate):
     """Cria uma nova tarefa"""
     with get_db_connection() as conn:
@@ -98,7 +141,12 @@ def create_task(task: TaskCreate):
         return dict(new_task)
 
 
-@app.put("/tasks/{task_id}", response_model=TaskResponse, tags=["Tasks"])
+@app.put(
+    "/tasks/{task_id}",
+    response_model=TaskResponse,
+    tags=["Tasks"],
+    dependencies=[Depends(require_api_token)],
+)
 def update_task(task_id: int, task_update: TaskUpdate):
     """Atualiza uma tarefa existente"""
     with get_db_connection() as conn:
@@ -133,7 +181,12 @@ def update_task(task_id: int, task_update: TaskUpdate):
         return dict(updated_task)
 
 
-@app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Tasks"])
+@app.delete(
+    "/tasks/{task_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Tasks"],
+    dependencies=[Depends(require_api_token)],
+)
 def delete_task(task_id: int):
     """Deleta uma tarefa"""
     with get_db_connection() as conn:
