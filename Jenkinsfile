@@ -164,9 +164,6 @@ pipeline {
         
         failure {
             echo '❌ BUILD FALHOU! Verifique os logs.'
-            // emailext subject: "Build Falhou: ${env.JOB_NAME}",
-            //          body: "Build #${env.BUILD_NUMBER} falhou.",
-            //          to: 'team@example.com'
         }
         
         unstable {
