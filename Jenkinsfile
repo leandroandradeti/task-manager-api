@@ -2,8 +2,6 @@ pipeline {
     agent any
     
     environment {
-        PYTHON_VERSION = '3.11'
-        PROJECT_NAME = 'task-manager-api'
         DOCKER_IMAGE = "task-manager-api:${env.BUILD_NUMBER}"
     }
     
@@ -38,21 +36,18 @@ pipeline {
             }
         }
         
-        stage('Code Quality') {
+        stage('Lint') {
             steps {
-                echo '🔍 Analisando qualidade do código...'
                 script {
                     if (isUnix()) {
                         sh '''
                             . venv/bin/activate
-                            flake8 app/ --count --select=E9,F63,F7,F82 --show-source --statistics || true
-                            flake8 app/ --count --max-complexity=10 --max-line-length=127 --statistics || true
+                            flake8 app/ --count --max-complexity=10 --max-line-length=127 --statistics
                         '''
                     } else {
                         bat '''
                             call venv\\Scripts\\activate.bat
-                            flake8 app\\ --count --select=E9,F63,F7,F82 --show-source --statistics || exit 0
-                            flake8 app\\ --count --max-complexity=10 --max-line-length=127 --statistics || exit 0
+                            flake8 app\\ --count --max-complexity=10 --max-line-length=127 --statistics
                         '''
                     }
                 }
@@ -66,12 +61,14 @@ pipeline {
                     if (isUnix()) {
                         sh '''
                             . venv/bin/activate
-                            pytest tests/ -v --cov=app --cov-report=xml --cov-report=html
+                            mkdir -p test-results
+                            pytest tests/ -v --cov=app --cov-report=xml --cov-report=html --junitxml=test-results/junit.xml
                         '''
                     } else {
                         bat '''
                             call venv\\Scripts\\activate.bat
-                            pytest tests/ -v --cov=app --cov-report=xml --cov-report=html
+                            if not exist test-results mkdir test-results
+                            pytest tests/ -v --cov=app --cov-report=xml --cov-report=html --junitxml=test-results\\junit.xml
                         '''
                     }
                 }
@@ -97,45 +94,40 @@ pipeline {
             steps {
                 echo '🧪 Testando imagem Docker...'
                 script {
-                    docker.image("${env.DOCKER_IMAGE}").inside {
+                    docker.image("${env.DOCKER_IMAGE}").withRun('-e TASK_API_TOKEN=ci-test-token -p 8000:8000') {
                         if (isUnix()) {
-                            sh 'curl -f http://localhost:8000/health || exit 1'
+                            sh '''
+                            ready=0
+                            for attempt in $(seq 1 10); do
+                                if curl -fsS http://localhost:8000/health; then ready=1; break; fi
+                                sleep 2
+                            done
+                            test "$ready" -eq 1
+                            curl -fsS http://localhost:8000/ | grep -q "Task Manager"
+                            curl -fsS -H "Authorization: Bearer ci-test-token" http://localhost:8000/tasks
+                        '''
                         } else {
-                            bat 'curl -f http://localhost:8000/health || exit 1'
+                            bat '''
+                            @echo off
+                            set /a attempts=0
+                            :wait_for_service
+                            curl -fsS http://localhost:8000/health >NUL
+                            if %ERRORLEVEL% EQU 0 goto service_ready
+                            set /a attempts+=1
+                            if %attempts% GEQ 10 exit /b 1
+                            timeout /t 2 /nobreak >NUL
+                            goto wait_for_service
+                            :service_ready
+                            curl -fsS http://localhost:8000/ | findstr /C:"Task Manager" >NUL
+                            if %ERRORLEVEL% NEQ 0 exit /b 1
+                            curl -fsS -H "Authorization: Bearer ci-test-token" http://localhost:8000/tasks
+                        '''
                         }
                     }
                 }
             }
         }
         
-        stage('Deploy to Staging') {
-            when {
-                branch 'develop'
-            }
-            steps {
-                echo '🚀 Deploy para Staging...'
-                script {
-                    // Aqui você colocaria o comando de deploy real
-                    echo 'Deploy para ambiente de staging seria executado aqui'
-                    // Exemplo: sh './deploy-staging.sh'
-                }
-            }
-        }
-        
-        stage('Deploy to Production') {
-            when {
-                branch 'main'
-            }
-            steps {
-                echo '🚀 Deploy para Produção...'
-                input message: 'Deploy para produção?', ok: 'Deploy!'
-                script {
-                    // Aqui você colocaria o comando de deploy real
-                    echo 'Deploy para produção seria executado aqui'
-                    // Exemplo: sh './deploy-prod.sh'
-                }
-            }
-        }
     }
     
     post {

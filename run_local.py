@@ -6,7 +6,7 @@ import uvicorn
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Inicia o Task Manager para testes locais.")
+    parser = argparse.ArgumentParser(description="Inicia o Task Manager para uso local.")
     parser.add_argument("--port", type=int, default=8000, help="Porta HTTP (padrão: 8000)")
     args = parser.parse_args()
 

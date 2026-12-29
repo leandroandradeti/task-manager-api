@@ -1,6 +1,5 @@
 import sqlite3
 import os
-from typing import List, Optional
 from contextlib import contextmanager
 
 DATABASE_NAME = os.getenv("DATABASE_NAME", "tasks.db")

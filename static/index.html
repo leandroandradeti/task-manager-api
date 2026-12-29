@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Task Manager - DevOps Demo</title>
+    <meta name="theme-color" content="#2d3436">
+    <meta name="description" content="Organize e acompanhe tarefas em uma lista compartilhada.">
+    <title>Tarefas | Task Manager</title>
     <style>
         * {
             margin: 0;
@@ -95,6 +97,12 @@
         .btn-primary:hover {
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled,
+        .filter-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
         }
 
         .stats {
@@ -260,13 +268,116 @@
             width: 10px;
             height: 10px;
             border-radius: 50%;
-            background: #2ecc71;
-            animation: pulse 2s infinite;
+            background: #839098;
         }
 
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+        .api-status[data-state="checking"] {
+            background: #f0ad4e;
+        }
+
+        .api-status[data-state="connected"] {
+            background: #2e9d69;
+        }
+
+        .api-status[data-state="error"] {
+            background: #d64545;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .feedback {
+            margin: -4px 0 16px;
+            color: #a12622;
+        }
+
+        .feedback[data-state="success"] {
+            color: #216e45;
+        }
+
+        .filter-btn:focus-visible,
+        .btn:focus-visible,
+        .task-delete:focus-visible,
+        input:focus-visible {
+            outline: 3px solid #253b8f;
+            outline-offset: 2px;
+        }
+
+        .task-text {
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .stats {
+                gap: 8px;
+            }
+
+            .stat-card {
+                padding: 14px 8px;
+            }
+
+            .stat-card h3 {
+                font-size: 1.5em;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                padding: 13px 18px;
+            }
+
+            .filter-buttons {
+                flex-direction: column;
+            }
+
+            .task-item {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .task-date {
+                margin-left: 39px;
+            }
+
+            .api-indicator {
+                position: static;
+                width: fit-content;
+                margin: 0 auto;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
         }
 
         .badge {
@@ -280,67 +391,63 @@
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>📋 Task Manager</h1>
-            <p>Demonstração DevOps - FastAPI + CI/CD Pipeline</p>
-        </div>
+    <main class="container">
+        <header class="header">
+            <h1>Task Manager</h1>
+            <p>Organize e acompanhe suas tarefas.</p>
+        </header>
 
-        <div class="card">
+        <section class="card" aria-label="Gerenciamento de tarefas">
             <div class="input-group">
-                <input type="password" id="apiToken" placeholder="Token de acesso da API" autocomplete="off">
-                <button class="btn btn-primary" onclick="saveApiToken()">🔐 Conectar</button>
+                <label class="sr-only" for="apiToken">Token de acesso</label>
+                <input type="password" id="apiToken" placeholder="Token de acesso" autocomplete="off">
+                <button class="btn btn-primary" type="button" onclick="saveApiToken()">Conectar</button>
             </div>
+            <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
 
-            <div class="stats">
+            <div class="stats" aria-label="Resumo das tarefas">
                 <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                    <h3 id="totalTasks">0</h3>
+                    <h3 id="totalTasks" aria-live="polite">—</h3>
                     <p>Total de Tarefas</p>
                 </div>
                 <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                    <h3 id="pendingTasks">0</h3>
+                    <h3 id="pendingTasks" aria-live="polite">—</h3>
                     <p>Pendentes</p>
                 </div>
                 <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-                    <h3 id="completedTasks">0</h3>
+                    <h3 id="completedTasks" aria-live="polite">—</h3>
                     <p>Concluídas</p>
                 </div>
             </div>
 
             <div class="input-group">
-                <input 
-                    type="text" 
-                    id="taskInput" 
-                    placeholder="Digite uma nova tarefa..."
-                    onkeypress="if(event.key === 'Enter') addTask()"
-                >
-                <button class="btn btn-primary" onclick="addTask()">
-                    ➕ Adicionar
+                <label class="sr-only" for="taskInput">Nova tarefa</label>
+                <input type="text" id="taskInput" maxlength="200" placeholder="Nova tarefa" onkeydown="if(event.key === 'Enter') addTask()" disabled>
+                <button class="btn btn-primary" id="addTaskButton" type="button" onclick="addTask()" disabled>Adicionar tarefa</button>
+            </div>
+
+            <div class="filter-buttons" role="group" aria-label="Filtrar tarefas">
+                <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true" onclick="filterTasks('all')" disabled>
+                    Todas <span class="badge" id="badgeAll">—</span>
+                </button>
+                <button class="filter-btn" type="button" data-filter="pending" aria-pressed="false" onclick="filterTasks('pending')" disabled>
+                    Pendentes <span class="badge" id="badgePending">—</span>
+                </button>
+                <button class="filter-btn" type="button" data-filter="completed" aria-pressed="false" onclick="filterTasks('completed')" disabled>
+                    Concluídas <span class="badge" id="badgeCompleted">—</span>
                 </button>
             </div>
 
-            <div class="filter-buttons">
-                <button class="filter-btn active" onclick="filterTasks('all')">
-                    Todas <span class="badge" id="badgeAll">0</span>
-                </button>
-                <button class="filter-btn" onclick="filterTasks('pending')">
-                    ⏳ Pendentes <span class="badge" id="badgePending">0</span>
-                </button>
-                <button class="filter-btn" onclick="filterTasks('completed')">
-                    ✅ Concluídas <span class="badge" id="badgeCompleted">0</span>
-                </button>
+            <div id="tasksList" class="tasks-list" aria-live="polite">
+                <div class="empty-state"><p>Conecte-se para carregar as tarefas.</p></div>
             </div>
+        </section>
 
-            <div id="tasksList" class="tasks-list">
-                <div class="loading">Carregando tarefas...</div>
-            </div>
+        <div class="api-indicator" role="status" aria-live="polite">
+            <div id="apiStatusDot" class="api-status" data-state="idle" aria-hidden="true"></div>
+            <span id="apiStatusText">Desconectado</span>
         </div>
-
-        <div class="api-indicator">
-            <div class="api-status"></div>
-            <span>API Conectada</span>
-        </div>
-    </div>
+    </main>
 
     <script>
         const API_URL = window.location.origin;
@@ -356,132 +463,180 @@
             return fetch(`${API_URL}${path}`, { ...options, headers });
         }
 
+        function setConnectionState(state, message) {
+            document.getElementById('apiStatusDot').dataset.state = state;
+            document.getElementById('apiStatusText').textContent = message;
+        }
+
+        function setTaskControlsEnabled(enabled) {
+            document.getElementById('taskInput').disabled = !enabled;
+            document.getElementById('addTaskButton').disabled = !enabled;
+            document.querySelectorAll('[data-filter]').forEach(button => {
+                button.disabled = !enabled;
+            });
+            document.querySelectorAll('#tasksList .task-checkbox, #tasksList .task-delete').forEach(control => {
+                control.disabled = !enabled;
+            });
+        }
+
+        function setFeedback(message = '', isError = true) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = message;
+            feedback.hidden = !message;
+            feedback.dataset.state = isError ? 'error' : 'success';
+        }
+
+        function responseError(response) {
+            let message;
+            if (response.status === 401) {
+                message = 'Token ausente ou inválido. Confira o token e tente novamente.';
+            } else if (response.status === 503) {
+                message = 'A autenticação da API não está configurada no servidor.';
+            } else if (response.status === 422) {
+                message = 'Confira os dados informados. O título deve conter de 1 a 200 caracteres.';
+            } else {
+                message = `A solicitação falhou (HTTP ${response.status}). Tente novamente.`;
+            }
+            const error = new Error(message);
+            error.status = response.status;
+            return error;
+        }
+
         function saveApiToken() {
             apiToken = document.getElementById('apiToken').value.trim();
+            if (!apiToken) {
+                setFeedback('Informe o token de acesso para carregar as tarefas.');
+                setConnectionState('error', 'Token necessário');
+                document.getElementById('apiToken').focus();
+                return;
+            }
+            setFeedback();
             loadTasks();
         }
 
-        // Carregar tarefas ao iniciar
-        window.onload = () => {
-            loadTasks();
-        };
-
-        // Carregar todas as tarefas da API
         async function loadTasks() {
+            setTaskControlsEnabled(false);
+            setConnectionState('checking', 'Verificando conexão');
             try {
                 const response = await apiFetch('/tasks');
                 if (!response.ok) {
-                    throw new Error(response.status === 401
-                        ? 'Token ausente ou inválido. Informe um token válido.'
-                        : 'Autenticação da API não configurada.');
+                    throw responseError(response);
                 }
                 allTasks = await response.json();
+                setConnectionState('connected', 'Conectado');
+                setFeedback();
                 renderTasks();
                 updateStats();
+                setTaskControlsEnabled(true);
             } catch (error) {
-                console.error('Erro ao carregar tarefas:', error);
-                const errorState = document.createElement('div');
-                errorState.className = 'empty-state';
-                const message = document.createElement('p');
-                message.textContent = `❌ ${error.message || 'Erro ao conectar com a API'}`;
-                const details = document.createElement('p');
-                details.style.fontSize = '12px';
-                details.style.marginTop = '10px';
-                details.textContent = `Certifique-se de que o servidor está rodando em ${API_URL}`;
-                errorState.append(message, details);
-                document.getElementById('tasksList').replaceChildren(errorState);
+                allTasks = [];
+                updateStats(false);
+                const listMessage = document.createElement('p');
+                listMessage.className = 'empty-state';
+                listMessage.textContent = error.message || 'Não foi possível carregar as tarefas.';
+                document.getElementById('tasksList').replaceChildren(listMessage);
+                const statusMessage = error.status === 401
+                    ? 'Token inválido'
+                    : error.status === 503
+                        ? 'Autenticação indisponível'
+                        : error.status
+                            ? 'Falha na consulta'
+                            : 'Sem conexão';
+                setConnectionState('error', statusMessage);
+                setFeedback(error.message || 'Não foi possível conectar à API.');
+                return false;
+            }
+            return true;
+        }
+
+        async function runTaskMutation(request, successMessage, errorMessage, onSuccess = () => {}) {
+            if (document.getElementById('apiStatusDot').dataset.state !== 'connected') {
+                return;
+            }
+
+            setTaskControlsEnabled(false);
+            try {
+                const response = await request();
+                if (!response.ok) {
+                    throw responseError(response);
+                }
+                onSuccess();
+                if (await loadTasks()) {
+                    setFeedback(successMessage, false);
+                }
+            } catch (error) {
+                setFeedback(error.message || errorMessage);
+                if (!error.status || error.status === 401 || error.status === 503) {
+                    setConnectionState('error', 'Ação não concluída');
+                }
+            } finally {
+                if (document.getElementById('apiStatusDot').dataset.state === 'connected') {
+                    setTaskControlsEnabled(true);
+                }
             }
         }
 
-        // Adicionar nova tarefa
         async function addTask() {
             const input = document.getElementById('taskInput');
             const title = input.value.trim();
 
             if (!title) {
-                alert('Por favor, digite uma tarefa!');
+                setFeedback('Digite o título da tarefa antes de adicioná-la.');
+                input.focus();
                 return;
             }
 
-            try {
-                const response = await apiFetch('/tasks', {
+            await runTaskMutation(
+                () => apiFetch('/tasks', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        title: title,
-                        done: false
-                    })
-                });
-
-                if (response.ok) {
-                    input.value = '';
-                    await loadTasks();
-                }
-            } catch (error) {
-                console.error('Erro ao adicionar tarefa:', error);
-                alert('Erro ao adicionar tarefa!');
-            }
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, done: false })
+                }),
+                'Tarefa adicionada.',
+                'Não foi possível adicionar a tarefa.',
+                () => { input.value = ''; }
+            );
         }
 
-        // Alternar status da tarefa
         async function toggleTask(id, currentStatus) {
-            try {
-                const response = await apiFetch(`/tasks/${id}`, {
+            await runTaskMutation(
+                () => apiFetch(`/tasks/${id}`, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        done: !currentStatus
-                    })
-                });
-
-                if (response.ok) {
-                    await loadTasks();
-                }
-            } catch (error) {
-                console.error('Erro ao atualizar tarefa:', error);
-            }
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ done: !currentStatus })
+                }),
+                'Status da tarefa atualizado.',
+                'Não foi possível atualizar a tarefa.'
+            );
         }
 
-        // Deletar tarefa
         async function deleteTask(id) {
-            if (!confirm('Tem certeza que deseja deletar esta tarefa?')) {
+            if (!confirm('Excluir esta tarefa? Esta ação não pode ser desfeita.')) {
                 return;
             }
 
-            try {
-                const response = await apiFetch(`/tasks/${id}`, {
-                    method: 'DELETE'
-                });
-
-                if (response.ok) {
-                    await loadTasks();
-                }
-            } catch (error) {
-                console.error('Erro ao deletar tarefa:', error);
-            }
+            await runTaskMutation(
+                () => apiFetch(`/tasks/${id}`, { method: 'DELETE' }),
+                'Tarefa excluída.',
+                'Não foi possível excluir a tarefa.'
+            );
         }
 
-        // Filtrar tarefas
         function filterTasks(filter) {
             currentFilter = filter;
-            
-            // Atualizar botões ativos
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.classList.remove('active');
+
+            document.querySelectorAll('[data-filter]').forEach(button => {
+                const isActive = button.dataset.filter === filter;
+                button.classList.toggle('active', isActive);
+                button.setAttribute('aria-pressed', String(isActive));
             });
-            event.target.classList.add('active');
 
             renderTasks();
         }
 
-        // Renderizar tarefas na tela
         function renderTasks() {
             const tasksList = document.getElementById('tasksList');
-            
+
             let filteredTasks = allTasks;
             if (currentFilter === 'pending') {
                 filteredTasks = allTasks.filter(task => !task.done);
@@ -490,14 +645,12 @@
             }
 
             if (filteredTasks.length === 0) {
-                tasksList.innerHTML = `
-                    <div class="empty-state">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                        <p>${currentFilter === 'all' ? 'Nenhuma tarefa ainda!' : `Nenhuma tarefa ${currentFilter === 'pending' ? 'pendente' : 'concluída'}!`}</p>
-                    </div>
-                `;
+                const emptyState = document.createElement('p');
+                emptyState.className = 'empty-state';
+                emptyState.textContent = currentFilter === 'all'
+                    ? 'Nenhuma tarefa cadastrada.'
+                    : `Nenhuma tarefa ${currentFilter === 'pending' ? 'pendente' : 'concluída'}.`;
+                tasksList.replaceChildren(emptyState);
                 return;
             }
 
@@ -516,6 +669,7 @@
                 checkbox.type = 'checkbox';
                 checkbox.className = 'task-checkbox';
                 checkbox.checked = task.done;
+                checkbox.setAttribute('aria-label', `Marcar "${task.title}" como ${task.done ? 'pendente' : 'concluída'}`);
                 checkbox.addEventListener('change', () => toggleTask(task.id, task.done));
 
                 const title = document.createElement('span');
@@ -528,7 +682,9 @@
 
                 const deleteButton = document.createElement('button');
                 deleteButton.className = 'task-delete';
-                deleteButton.textContent = '🗑️';
+                deleteButton.type = 'button';
+                deleteButton.textContent = 'Excluir';
+                deleteButton.setAttribute('aria-label', `Excluir "${task.title}"`);
                 deleteButton.addEventListener('click', () => deleteTask(task.id));
 
                 taskElement.append(checkbox, title, taskDate, deleteButton);
@@ -537,8 +693,13 @@
             tasksList.replaceChildren(...taskElements);
         }
 
-        // Atualizar estatísticas
-        function updateStats() {
+        function updateStats(available = true) {
+            if (!available) {
+                ['totalTasks', 'completedTasks', 'pendingTasks', 'badgeAll', 'badgePending', 'badgeCompleted']
+                    .forEach(id => document.getElementById(id).textContent = '—');
+                return;
+            }
+
             const total = allTasks.length;
             const completed = allTasks.filter(task => task.done).length;
             const pending = total - completed;

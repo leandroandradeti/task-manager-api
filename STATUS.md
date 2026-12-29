@@ -1,34 +1,29 @@
-# Status do projeto
+# Situação técnica
 
-- **Última revisão:** 2026-12-26
-- **Escopo:** verificação documental e dos testes automatizados; não foi feito deploy.
+- **Revisão:** 2026-12-29
+- **Implantação:** não há ambiente de produção confirmado nem deploy automatizado.
+- **Escopo funcional:** interface web e API para uma lista compartilhada de tarefas, persistida em SQLite.
 
-## Situação observada
+## Validação local
 
-| Área | Estado verificado |
-|---|---|
-| API | FastAPI com health check e CRUD de tarefas |
-| Inicialização local | `run_demo.py` gera token de sessão e inicia Uvicorn em `127.0.0.1` |
-| Autenticação | Token Bearer obrigatório nas rotas `/tasks`; token único compartilhado |
-| Interface | HTML/CSS/JavaScript servido pela aplicação; o token não persiste após recarregar |
-| Banco de dados | SQLite, tabela criada na inicialização; caminho configurável por `DATABASE_NAME` |
-| Testes | 25 testes passaram em Python 3.12.16 nesta revisão |
-| Qualidade | Verificação CI-level do flake8 passou; sintaxe JavaScript verificada |
-| Containers | Dockerfile e Compose presentes; build/execução Docker não foram validados nesta revisão |
-| CI/CD | Workflow GitHub Actions e Jenkinsfile presentes; execução remota não verificada |
-| Implantação | Nenhum ambiente de produção foi confirmado |
+- Python 3.12.16: suíte de testes da API passou; consulte `pytest tests/ -v`.
+- Cobertura de código: 99% no módulo `app`.
+- Flake8 estrito em `app/`: aprovado.
+- JavaScript embutido: verificação sintática aprovada.
+- YAML do workflow e do Compose: parse aprovado.
+- Docker e execução dos pipelines remotos: não validados neste ambiente.
+- Não há suíte de testes end-to-end de navegador configurada.
 
-## Limitações conhecidas
+## Limitações relevantes
 
-- Um token compartilhado concede acesso à mesma lista para todos os portadores; não há contas nem autorização por proprietário.
-- CORS está configurado de forma ampla em `app/main.py`; restrinja as origens ao implantar, se necessário.
-- Não foram identificados backups automatizados, logs estruturados, monitoramento externo ou política de rotação de token.
-- O repositório não contém changelog, guia de contribuição ou roadmap aprovado.
+- Um único token compartilhado concede acesso de leitura e alteração à lista inteira; não há contas, proprietários, permissões granulares ou isolamento de dados.
+- A aplicação não configura TLS; HTTPS precisa ser provido pelo ambiente de implantação.
+- O acesso é de mesma origem; CORS está desabilitado.
+- SQLite não tem migrações, backup automatizado ou estratégia de alta disponibilidade.
+- Não há monitoramento, logging estruturado, rotação de token, limitação de requisições ou implantação de produção.
+- O container executa como `root`; deve ser avaliado um usuário sem privilégios junto com as permissões do volume persistente.
+- O health check mede disponibilidade HTTP básica; não verifica o banco nem a autenticação.
+- As dependências estão fixadas em versões antigas e devem passar por revisão de segurança e atualização antes de publicação.
+- A suíte apresenta um aviso de depreciação na integração entre as versões fixadas de Starlette e AnyIO; alinhar essas dependências na próxima atualização.
 
-## Validação executada
-
-- `python -m pytest tests/ -v` — 25 testes passaram.
-- Verificação do flake8 usada pelo CI — passou.
-- `node --check` sobre o JavaScript embutido em `static/index.html` — passou.
-
-Para instalação, configuração e detalhes técnicos, consulte o [README principal](README.md).
+Consulte [README.md](README.md) para escopo, configuração, endpoints, execução e requisitos externos de CI.

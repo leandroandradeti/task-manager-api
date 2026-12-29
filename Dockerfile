@@ -22,6 +22,7 @@ COPY --from=builder /root/.local /root/.local
 
 # Copia o código da aplicação
 COPY app/ ./app/
+COPY static/ ./static/
 
 # Cria diretório para o banco de dados
 RUN mkdir -p /app/data

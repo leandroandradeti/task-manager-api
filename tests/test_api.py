@@ -1,9 +1,7 @@
 import pytest
 import os
-import sqlite3
 
-# IMPORTANTE: Configurar variável de ambiente ANTES de importar a aplicação
-os.environ["DATABASE_NAME"] = "test_tasks.db"
+# Configurar o token antes de importar a aplicação.
 os.environ["TASK_API_TOKEN"] = "test-token"
 
 from fastapi.testclient import TestClient
@@ -12,20 +10,10 @@ from app.database import init_db
 
 
 @pytest.fixture(autouse=True)
-def reset_database():
-    """Fixture para resetar o banco de dados antes de cada teste"""
-    # Remove banco de teste se existir
-    if os.path.exists("test_tasks.db"):
-        os.remove("test_tasks.db")
-    
-    # Inicializa banco limpo
+def reset_database(tmp_path, monkeypatch):
+    """Usa um banco isolado por teste."""
+    monkeypatch.setattr("app.database.DATABASE_NAME", str(tmp_path / "tasks.db"))
     init_db()
-    
-    yield
-    
-    # Limpa após o teste
-    if os.path.exists("test_tasks.db"):
-        os.remove("test_tasks.db")
 
 
 @pytest.fixture
@@ -40,6 +28,12 @@ def test_health_check(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
+def test_root_serves_the_task_manager_interface(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Task Manager" in response.text
 
 
 @pytest.mark.parametrize(
@@ -69,7 +63,7 @@ def test_task_routes_fail_closed_without_a_configured_token(client, monkeypatch)
 def test_create_task(client):
     """Testa criação de uma tarefa"""
     task_data = {
-        "title": "Estudar DevOps",
+        "title": "Revisar documentação",
         "done": False
     }
     
@@ -103,6 +97,15 @@ def test_create_task_invalid_title(client):
     
     response = client.post("/tasks", json=task_data)
     assert response.status_code == 422  # Validation error
+
+
+def test_create_task_trims_title_and_rejects_whitespace_only(client):
+    response = client.post("/tasks", json={"title": "  Revisar documentação  "})
+    assert response.status_code == 201
+    assert response.json()["title"] == "Revisar documentação"
+
+    invalid_response = client.post("/tasks", json={"title": "   "})
+    assert invalid_response.status_code == 422
 
 
 def test_list_tasks_empty(client):
@@ -187,6 +190,13 @@ def test_update_task_partial(client):
     data = response.json()
     assert data["title"] == task_data["title"]  # Título permanece o mesmo
     assert data["done"] is True
+
+
+@pytest.mark.parametrize("payload", [{"title": None}, {"done": None}, {"title": "   "}])
+def test_update_task_rejects_null_or_blank_fields(client, payload):
+    task_id = client.post("/tasks", json={"title": "Tarefa válida"}).json()["id"]
+    response = client.put(f"/tasks/{task_id}", json=payload)
+    assert response.status_code == 422
 
 
 def test_update_task_not_found(client):

@@ -1,5 +1,4 @@
 from fastapi import Depends, FastAPI, HTTPException, status
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -47,20 +46,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Task Manager API",
-    description="API simples para gerenciamento de tarefas - Demonstração DevOps",
+    description="API REST para gerenciamento de tarefas.",
     version="1.0.0",
     docs_url="/api",
     redoc_url="/api/docs",
     lifespan=lifespan
-)
-
-# Configuração CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
 )
 
 # Servir arquivos estáticos (frontend)
@@ -109,13 +99,13 @@ def get_task(task_id: int):
     with get_db_connection() as conn:
         cursor = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         task = cursor.fetchone()
-        
+
         if not task:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Tarefa com ID {task_id} não encontrada"
             )
-        
+
         return dict(task)
 
 
@@ -134,10 +124,10 @@ def create_task(task: TaskCreate):
             (task.title, task.done)
         )
         task_id = cursor.lastrowid
-        
+
         cursor = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         new_task = cursor.fetchone()
-        
+
         return dict(new_task)
 
 
@@ -153,31 +143,31 @@ def update_task(task_id: int, task_update: TaskUpdate):
         # Verifica se a tarefa existe
         cursor = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         existing_task = cursor.fetchone()
-        
+
         if not existing_task:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Tarefa com ID {task_id} não encontrada"
             )
-        
+
         # Atualiza apenas os campos fornecidos
         update_data = task_update.model_dump(exclude_unset=True)
-        
+
         if update_data:
-            fields = []
-            values = []
+            fields: list[str] = []
+            values: list[object] = []
             for key, value in update_data.items():
                 fields.append(f"{key} = ?")
                 values.append(value)
-            
+
             values.append(task_id)
             query = f"UPDATE tasks SET {', '.join(fields)} WHERE id = ?"
             conn.execute(query, values)
-        
+
         # Retorna a tarefa atualizada
         cursor = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         updated_task = cursor.fetchone()
-        
+
         return dict(updated_task)
 
 
@@ -192,13 +182,13 @@ def delete_task(task_id: int):
     with get_db_connection() as conn:
         cursor = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         task = cursor.fetchone()
-        
+
         if not task:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Tarefa com ID {task_id} não encontrada"
             )
-        
+
         conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
-        
+
         return None
